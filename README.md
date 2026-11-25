@@ -47,4 +47,4 @@ Le notebook produit trois fichiers dans `models/` (ignoré par git) :
 
 Le modèle n'utilise que le montant (`amt`) et la catégorie (`category`). Les index du jeu de test servent à mesurer la performance en production uniquement sur des transactions que le modèle n'a pas vues à l'entraînement, l'API rejouant ce même dataset.
 
-Résultats sur le jeu de test (20 %, stratifié) : PR-AUC 0,65, précision 58,6 %, rappel 76,7 % au seuil qui maximise le F1.
+Découpage stratifié 60/20/20 : le seuil de décision est choisi sur le jeu de validation (F1 maximal), le jeu de test ne sert qu'à l'évaluation finale. Résultats sur le test : PR-AUC 0,683, précision 67,1 %, rappel 67,4 %.
