@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from automatic-fraud-detection!")
+"""Pipeline de détection de fraude sur des paiements en temps réel."""
