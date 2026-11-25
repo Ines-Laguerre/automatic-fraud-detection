@@ -31,3 +31,20 @@ Placer ensuite le dataset dans `data/raw/fraudTest.csv` (le dossier `data/` est 
 - `notebooks/02_explore_dataset.ipynb` : taille, qualité, déséquilibre des classes, choix des features et comparaison avec l'API.
 
 Chaque notebook se termine par ses conclusions et leurs conséquences pour le pipeline.
+
+## Entraîner le modèle
+
+Le modèle n'est pas versionné : il se reproduit à partir du dataset.
+
+1. Placer `fraudTest.csv` dans `data/raw/` (voir Installation).
+2. Exécuter `notebooks/03_train_model.ipynb` en entier.
+
+Le notebook produit trois fichiers dans `models/` (ignoré par git) :
+
+- `fraud_model_v1.joblib` : pipeline complet (encodage de `category`, montant, `HistGradientBoostingClassifier`) ;
+- `fraud_model_v1.json` : version, features, seuil de décision, version de scikit-learn et métriques de test ;
+- `fraud_model_v1_test_index.json` : index des transactions du jeu de test.
+
+Le modèle n'utilise que le montant (`amt`) et la catégorie (`category`). Les index du jeu de test servent à mesurer la performance en production uniquement sur des transactions que le modèle n'a pas vues à l'entraînement, l'API rejouant ce même dataset.
+
+Résultats sur le jeu de test (20 %, stratifié) : PR-AUC 0,65, précision 58,6 %, rappel 76,7 % au seuil qui maximise le F1.
