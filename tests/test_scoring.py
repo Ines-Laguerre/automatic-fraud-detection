@@ -5,6 +5,7 @@ from sklearn.pipeline import Pipeline
 from automatic_fraud_detection.contract import validate_record
 from automatic_fraud_detection.model import FraudModel
 from automatic_fraud_detection.scoring import score_transactions
+from automatic_fraud_detection.storage import minimize
 
 
 def tiny_model(threshold: float) -> FraudModel:
@@ -17,7 +18,9 @@ def tiny_model(threshold: float) -> FraudModel:
 
 def test_score_above_threshold_is_predicted_fraud(valid_record: dict) -> None:
     """A score above the threshold is flagged as fraud."""
-    rows = score_transactions(tiny_model(0.2), [validate_record(valid_record)])
+    rows = score_transactions(
+        tiny_model(0.2), [minimize(validate_record(valid_record))]
+    )
 
     assert rows[0]["predicted_fraud"] is True
     assert rows[0]["fraud_score"] == 0.25
@@ -25,7 +28,9 @@ def test_score_above_threshold_is_predicted_fraud(valid_record: dict) -> None:
 
 def test_score_below_threshold_is_predicted_legitimate(valid_record: dict) -> None:
     """A score below the threshold is not flagged and the row is minimised."""
-    rows = score_transactions(tiny_model(0.3), [validate_record(valid_record)])
+    rows = score_transactions(
+        tiny_model(0.3), [minimize(validate_record(valid_record))]
+    )
 
     assert rows[0]["predicted_fraud"] is False
     assert rows[0]["model_version"] == "v1"

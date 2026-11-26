@@ -65,10 +65,9 @@ Arrêt : `docker compose stop` (tout est conservé), `docker compose down` (supp
 
 ## Pipeline temps réel
 
-Le DAG `realtime_fraud` traite une transaction par minute : `create_tables` → `extract` → `validate` → `predict` → `load`. Il est créé en pause : l'activer ou le désactiver se fait avec l'interrupteur de l'interface Airflow. Un seul run à la fois (`max_active_runs=1`), pas de rattrapage des minutes manquées (`catchup=False`).
+Le DAG `realtime_fraud` traite une transaction par minute : `create_tables` → `ingest` → `predict` → `load`. Il est créé en pause : l'activer ou le désactiver se fait avec l'interrupteur de l'interface Airflow. Un seul run à la fois (`max_active_runs=1`), pas de rattrapage des minutes manquées (`catchup=False`).
 
-- **Extraction** : appel à l'API avec un timeout de 30 s. Une erreur HTTP (quota dépassé, service indisponible) fait échouer la tâche, relancée jusqu'à 3 fois, toutes les 15 s, pour respecter le quota de 5 appels par minute.
-- **Validation** : chaque transaction est contrôlée par le contrat de données (voir [docs/data_contract.md](docs/data_contract.md)). Une transaction non conforme est écrite dans `quarantine` avec la raison du rejet ; le run continue.
+- **Ingestion** : appel à l'API avec un timeout de 30 s, puis contrôle de chaque transaction par le contrat de données (voir [docs/data_contract.md](docs/data_contract.md)). Une erreur HTTP (quota dépassé, service indisponible) fait échouer la tâche, relancée jusqu'à 3 fois, toutes les 15 s, pour respecter le quota de 5 appels par minute. Une transaction non conforme est écrite dans `quarantine` avec la raison du rejet ; le run continue. Les données brutes, qui contiennent des données personnelles, ne sortent pas de cette tâche : seuls les champs non personnels sont transmis aux tâches suivantes (XCom).
 - **Prédiction** : le modèle de la version `MODEL_VERSION` note les transactions valides ; la décision applique le seuil enregistré avec le modèle.
 - **Chargement** : les transactions sont écrites dans `transactions` (clé `trans_num`, une transaction déjà présente est ignorée), puis les compteurs du run dans `run_metrics`.
 

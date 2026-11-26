@@ -18,7 +18,7 @@ from automatic_fraud_detection.config import load_settings
     tags=["pipeline"],
 )
 def realtime_fraud():
-    """Extract, validate, score and store one API transaction every minute."""
+    """Ingest, score and store one API transaction every minute."""
 
     @task
     def create_tables() -> None:
@@ -26,23 +26,17 @@ def realtime_fraud():
         database.create_tables(load_settings().fraud_database_url)
 
     @task
-    def extract() -> list[dict]:
-        """Fetch the current transactions."""
-        return pipeline.extract(load_settings())
+    def ingest() -> dict:
+        """Fetch and validate transactions; only non-personal fields go out."""
+        return pipeline.ingest(load_settings(), get_current_context()["run_id"])
 
     @task
-    def validate(records: list[dict]) -> dict:
-        """Apply the data contract and quarantine rejected records."""
-        run_id = get_current_context()["run_id"]
-        return pipeline.validate(load_settings(), run_id, records)
-
-    @task
-    def predict(validation: dict) -> list[dict]:
+    def predict(ingestion: dict) -> list[dict]:
         """Score the valid transactions."""
-        return pipeline.predict(load_settings(), validation["valid"])
+        return pipeline.predict(load_settings(), ingestion["valid"])
 
     @task
-    def load(validation: dict, rows: list[dict]) -> dict:
+    def load(ingestion: dict, rows: list[dict]) -> dict:
         """Store transactions and run metrics."""
         dag_run = get_current_context()["dag_run"]
         run_date = dag_run.logical_date or dag_run.run_after
@@ -51,14 +45,13 @@ def realtime_fraud():
             dag_run.run_id,
             run_date,
             dag_run.start_date,
-            validation,
+            ingestion,
             rows,
         )
 
-    records = extract()
-    create_tables() >> records
-    validation = validate(records)
-    load(validation, predict(validation))
+    ingestion = ingest()
+    create_tables() >> ingestion
+    load(ingestion, predict(ingestion))
 
 
 realtime_fraud()

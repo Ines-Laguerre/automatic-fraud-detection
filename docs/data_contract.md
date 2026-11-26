@@ -49,3 +49,5 @@ Catégories connues : `entertainment`, `food_dining`, `gas_transport`, `grocery_
 ## Minimisation
 
 Les données personnelles sont exigées par le contrat (leur disparition signalerait un changement de l'API) mais ne sont jamais stockées : seules les colonnes marquées « oui » dans la colonne « Stocké » sont écrites en base.
+
+La transaction est réduite à ses champs non personnels dès la fin de la validation, dans la tâche d'ingestion : les données personnelles ne transitent pas non plus par les XCom d'Airflow, qui sont conservés dans sa base de métadonnées.
