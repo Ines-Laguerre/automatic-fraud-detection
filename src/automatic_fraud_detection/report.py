@@ -5,7 +5,9 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
+from automatic_fraud_detection.config import Settings
 from automatic_fraud_detection.database import connect
+from automatic_fraud_detection.model import load_test_index
 
 REPORT_TIMEZONE = ZoneInfo("Europe/Paris")
 
@@ -131,6 +133,22 @@ def build_daily_report(database_url: str, day: date, test_index: list[int]) -> d
         }
         connection.execute(UPSERT_REPORT, report)
     return report
+
+
+def run_daily_report(
+    settings: Settings, run_date: datetime, forced_day: str | None
+) -> dict:
+    """Build the report of the forced day, or of the day before the run."""
+    day = date.fromisoformat(forced_day) if forced_day else previous_day(run_date)
+    test_index = load_test_index(settings.model_dir, settings.model_version)
+    report = build_daily_report(settings.fraud_database_url, day, test_index)
+    return {
+        "report_date": day.isoformat(),
+        "payments": report["payments"],
+        "predicted_frauds": report["predicted_frauds"],
+        "actual_frauds": report["actual_frauds"],
+        "evaluated": report["evaluated"],
+    }
 
 
 def recent_frauds(database_url: str, since: datetime) -> list[dict]:

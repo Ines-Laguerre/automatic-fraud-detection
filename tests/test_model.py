@@ -8,7 +8,7 @@ import sklearn
 from sklearn.dummy import DummyClassifier
 from sklearn.pipeline import Pipeline
 
-from automatic_fraud_detection.model import load_model
+from automatic_fraud_detection.model import load_model, load_test_index
 
 
 def save_tiny_model(model_dir: Path, sklearn_version: str) -> None:
@@ -37,3 +37,10 @@ def test_load_model_rejects_other_sklearn_version(tmp_path: Path) -> None:
 
     with pytest.raises(RuntimeError, match="scikit-learn 0.0.0"):
         load_model(tmp_path, "v1")
+
+
+def test_load_test_index_reads_saved_indexes(tmp_path: Path) -> None:
+    """The test indexes saved next to a model version are returned as integers."""
+    (tmp_path / "fraud_model_v1_test_index.json").write_text(json.dumps([3, 7, 42]))
+
+    assert load_test_index(tmp_path, "v1") == [3, 7, 42]
