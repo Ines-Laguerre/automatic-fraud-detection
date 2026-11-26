@@ -33,3 +33,20 @@ CREATE TABLE IF NOT EXISTS run_metrics (
     duration_seconds DOUBLE PRECISION NOT NULL,
     recorded_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS daily_report (
+    report_date DATE PRIMARY KEY,
+    payments INTEGER NOT NULL,
+    total_amount NUMERIC(14, 2) NOT NULL,
+    predicted_frauds INTEGER NOT NULL,
+    actual_frauds INTEGER NOT NULL,
+    rejected INTEGER NOT NULL,
+    runs INTEGER NOT NULL,
+    evaluated INTEGER NOT NULL,
+    true_positives INTEGER NOT NULL,
+    false_positives INTEGER NOT NULL,
+    false_negatives INTEGER NOT NULL,
+    precision DOUBLE PRECISION,
+    recall DOUBLE PRECISION,
+    computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
