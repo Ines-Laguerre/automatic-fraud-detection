@@ -63,6 +63,31 @@ Le code (`src/`) et les DAGs (`dags/`) sont copiés dans l'image : après une mo
 
 Arrêt : `docker compose stop` (tout est conservé), `docker compose down` (supprime les conteneurs, garde les données), `docker compose down -v` (supprime aussi les données). `colima stop` libère la mémoire réservée.
 
+## Pipeline temps réel
+
+Le DAG `realtime_fraud` traite une transaction par minute : `create_tables` → `extract` → `validate` → `predict` → `load`. Il est créé en pause : l'activer ou le désactiver se fait avec l'interrupteur de l'interface Airflow. Un seul run à la fois (`max_active_runs=1`), pas de rattrapage des minutes manquées (`catchup=False`).
+
+- **Extraction** : appel à l'API avec un timeout de 30 s. Une erreur HTTP (quota dépassé, service indisponible) fait échouer la tâche, relancée jusqu'à 3 fois, toutes les 15 s, pour respecter le quota de 5 appels par minute.
+- **Validation** : chaque transaction est contrôlée par le contrat de données (voir [docs/data_contract.md](docs/data_contract.md)). Une transaction non conforme est écrite dans `quarantine` avec la raison du rejet ; le run continue.
+- **Prédiction** : le modèle de la version `MODEL_VERSION` note les transactions valides ; la décision applique le seuil enregistré avec le modèle.
+- **Chargement** : les transactions sont écrites dans `transactions` (clé `trans_num`, une transaction déjà présente est ignorée), puis les compteurs du run dans `run_metrics`.
+
+Rejouer un run (« Clear » dans l'interface) ne crée pas de doublon.
+
+Tables de la base `fraud` :
+
+| Table | Contenu |
+|---|---|
+| `transactions` | Transactions notées, sans donnée personnelle : identifiant, montant, catégorie, marchand, État, label, score, décision, version du modèle, horodatages |
+| `quarantine` | Transactions rejetées : raison, colonnes reçues, champs non personnels |
+| `run_metrics` | Un enregistrement par run : reçues, rejetées, insérées, fraudes prédites, durée |
+
+Consulter la base :
+
+```bash
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d fraud'
+```
+
 ## Exploration
 
 - `notebooks/01_explore_api.ipynb` : format réel de l'API (double encodage JSON, orientation « split », clé `trans_num`, horodatage `current_time`, quota).
