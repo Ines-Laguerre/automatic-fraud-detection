@@ -25,6 +25,44 @@ La seconde commande installe un filtre git local qui retire les sorties des note
 
 Placer ensuite le dataset dans `data/raw/fraudTest.csv` (le dossier `data/` est ignoré par git).
 
+## Démarrer l'infrastructure
+
+Prérequis : Colima, la CLI Docker et le plugin `docker compose` (sans Docker Desktop).
+
+```bash
+brew install colima docker docker-compose
+colima start --cpu 2 --memory 4 --disk 20
+```
+
+Si `docker compose` n'est pas reconnu, ajouter le dossier du plugin dans `~/.docker/config.json` :
+`"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]`.
+
+Configuration : copier `.env.example` en `.env` et choisir un mot de passe PostgreSQL (lettres et chiffres). Le mot de passe est enregistré au premier démarrage : le changer ensuite impose de recréer le volume.
+
+Le modèle doit avoir été produit au préalable (voir « Entraîner le modèle ») : `models/` est monté en lecture seule dans le conteneur Airflow.
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+Services :
+
+- `postgres` (PostgreSQL 18) : base `airflow` pour les métadonnées d'Airflow, base `fraud` pour les données du pipeline, créée au premier démarrage ;
+- `airflow` (Airflow 3.4, mode standalone, LocalExecutor) : interface sur http://localhost:8080.
+
+Le compte `admin` est créé par Airflow, avec un mot de passe généré :
+
+```bash
+docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated
+```
+
+Le DAG `smoke_test`, déclenché à la main, vérifie la connexion à la base `fraud` et le chargement du modèle.
+
+Le code (`src/`) et les DAGs (`dags/`) sont copiés dans l'image : après une modification, reconstruire puis redémarrer avec `docker compose build && docker compose up -d`. Le conteneur étant recréé, un nouveau mot de passe `admin` est généré.
+
+Arrêt : `docker compose stop` (tout est conservé), `docker compose down` (supprime les conteneurs, garde les données), `docker compose down -v` (supprime aussi les données). `colima stop` libère la mémoire réservée.
+
 ## Exploration
 
 - `notebooks/01_explore_api.ipynb` : format réel de l'API (double encodage JSON, orientation « split », clé `trans_num`, horodatage `current_time`, quota).
@@ -48,3 +86,14 @@ Le notebook produit trois fichiers dans `models/` (ignoré par git) :
 Le modèle n'utilise que le montant (`amt`) et la catégorie (`category`). Les index du jeu de test servent à mesurer la performance en production uniquement sur des transactions que le modèle n'a pas vues à l'entraînement, l'API rejouant ce même dataset.
 
 Découpage stratifié 60/20/20 : le seuil de décision est choisi sur le jeu de validation (F1 maximal), le jeu de test ne sert qu'à l'évaluation finale. Résultats sur le test : PR-AUC 0,683, précision 67,1 %, rappel 67,4 %.
+
+### Versionner un nouveau modèle
+
+Les fichiers du modèle portent leur version dans leur nom (`fraud_model_v1.*`). Relancer le notebook sans changer de version réécrit les fichiers `v1` ; avec les mêmes données et le même code, le résultat est identique.
+
+Pour produire un nouveau modèle sans toucher à celui en service :
+
+1. passer `MODEL_VERSION` à `"v2"` dans le notebook, puis l'exécuter : les fichiers `fraud_model_v2.*` s'ajoutent à côté des fichiers `v1` ;
+2. indiquer la version à utiliser dans la configuration du pipeline (`MODEL_VERSION` dans `.env`).
+
+Revenir à l'ancien modèle consiste à remettre `MODEL_VERSION=v1` : aucun fichier n'est supprimé.
