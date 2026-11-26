@@ -48,3 +48,14 @@ Le notebook produit trois fichiers dans `models/` (ignoré par git) :
 Le modèle n'utilise que le montant (`amt`) et la catégorie (`category`). Les index du jeu de test servent à mesurer la performance en production uniquement sur des transactions que le modèle n'a pas vues à l'entraînement, l'API rejouant ce même dataset.
 
 Découpage stratifié 60/20/20 : le seuil de décision est choisi sur le jeu de validation (F1 maximal), le jeu de test ne sert qu'à l'évaluation finale. Résultats sur le test : PR-AUC 0,683, précision 67,1 %, rappel 67,4 %.
+
+### Versionner un nouveau modèle
+
+Les fichiers du modèle portent leur version dans leur nom (`fraud_model_v1.*`). Relancer le notebook sans changer de version réécrit les fichiers `v1` ; avec les mêmes données et le même code, le résultat est identique.
+
+Pour produire un nouveau modèle sans toucher à celui en service :
+
+1. passer `MODEL_VERSION` à `"v2"` dans le notebook, puis l'exécuter : les fichiers `fraud_model_v2.*` s'ajoutent à côté des fichiers `v1` ;
+2. indiquer la version à utiliser dans la configuration du pipeline (`MODEL_VERSION` dans `.env`).
+
+Revenir à l'ancien modèle consiste à remettre `MODEL_VERSION=v1` : aucun fichier n'est supprimé.
