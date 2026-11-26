@@ -22,6 +22,7 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      API_URL: https://sdacelo-real-time-fraud-detection.hf.space/current-transactions
       FRAUD_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/fraud
       MODEL_DIR: /opt/airflow/models
       MODEL_VERSION: ${MODEL_VERSION}
