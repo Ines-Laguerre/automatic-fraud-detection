@@ -30,3 +30,9 @@ def load_model(model_dir: Path, version: str) -> FraudModel:
     return FraudModel(
         pipeline=pipeline, version=version, threshold=metadata["threshold"]
     )
+
+
+def load_test_index(model_dir: Path, version: str) -> list[int]:
+    """Return the API indexes kept out of training for a model version."""
+    path = model_dir / f"fraud_model_{version}_test_index.json"
+    return json.loads(path.read_text())
