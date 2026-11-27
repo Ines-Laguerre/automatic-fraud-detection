@@ -49,7 +49,8 @@ docker compose up -d
 Services :
 
 - `postgres` (PostgreSQL 18) : base `airflow` pour les métadonnées d'Airflow, base `fraud` pour les données du pipeline, créée au premier démarrage ;
-- `airflow` (Airflow 3.4, mode standalone, LocalExecutor) : interface sur http://localhost:8080.
+- `airflow` (Airflow 3.4, mode standalone, LocalExecutor) : interface sur http://localhost:8080 ;
+- `streamlit` : tableau de bord sur http://localhost:8501.
 
 Le compte `admin` est créé par Airflow, avec un mot de passe généré :
 
@@ -86,6 +87,23 @@ Consulter la base :
 ```bash
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d fraud'
 ```
+
+## Rapport quotidien et tableau de bord
+
+Le DAG `daily_report` s'exécute chaque jour à 10 h, heure de Paris, et calcule le rapport de la veille (journée calendaire en heure de Paris) dans la table `daily_report` :
+
+- paiements, montant total, fraudes prédites, fraudes réelles, rejets en quarantaine et nombre de runs ;
+- performance du modèle (vrais et faux positifs, faux négatifs, précision, rappel), mesurée uniquement sur les transactions du jeu de test du modèle, avec le nombre de transactions évaluées. Précision et rappel restent vides un jour sans fraude ni alerte.
+
+Pour calculer un autre jour, déclencher le DAG à la main en renseignant `report_date` (AAAA-MM-JJ). Recalculer un jour remplace son rapport, sans doublon.
+
+Le tableau de bord Streamlit (http://localhost:8501) lit la base `fraud` :
+
+- fraudes prédites du jour, rafraîchies toutes les 30 s, avec une notification pour chaque nouvelle fraude détectée pendant que la page est ouverte ;
+- dernier rapport quotidien et liste des paiements de ce jour ;
+- sept derniers rapports.
+
+Les heures sont affichées en heure de Paris ; aucune donnée personnelle n'est affichée. Le tableau de bord n'a pas d'authentification : il est prévu pour un accès local.
 
 ## Exploration
 
